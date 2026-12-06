@@ -1,4 +1,10 @@
+"""
+visualizacion.py - Entrega Final (DataLab Hub)
+Librerias externas: Pandas (cargar y preparar los datos) y Matplotlib (graficos).
 
+Las funciones dibujan sobre una Figure que les entrega la interfaz.
+Aqui no hay nada de PyQt5: la interfaz solo llama a estas funciones.
+"""
 import os
 import pandas as pd
 from matplotlib.ticker import MaxNLocator

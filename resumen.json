@@ -1,0 +1,49 @@
+{
+  "total": 489,
+  "mundiales": 22,
+  "valores_unicos": {
+    "Team": 86
+  },
+  "campos_numericos": {
+    "Year": {
+      "maximo": 2022,
+      "minimo": 1930
+    },
+    "Position": {
+      "maximo": 32,
+      "minimo": 1
+    },
+    "Games Played": {
+      "maximo": 7,
+      "minimo": 1
+    },
+    "Win": {
+      "maximo": 7,
+      "minimo": 0
+    },
+    "Draw": {
+      "maximo": 4,
+      "minimo": 0
+    },
+    "Loss": {
+      "maximo": 3,
+      "minimo": 0
+    },
+    "Goals For": {
+      "maximo": 27,
+      "minimo": 0
+    },
+    "Goals Against": {
+      "maximo": 16,
+      "minimo": 0
+    },
+    "Goal Difference": {
+      "maximo": 17,
+      "minimo": -16
+    },
+    "Points": {
+      "maximo": 21,
+      "minimo": 0
+    }
+  }
+}

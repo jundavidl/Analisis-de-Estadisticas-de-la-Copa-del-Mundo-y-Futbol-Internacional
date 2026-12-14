@@ -5,9 +5,11 @@ de analisis.py, archivos.py o visualizacion.py y la interfaz solo muestra
 el resultado.
 """
 from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QColor, QBrush, QFont
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QFrame, QVBoxLayout, QHBoxLayout, QGridLayout,
     QGroupBox, QTabWidget, QLabel, QLineEdit, QPushButton, QComboBox,
+    QShortcut, QApplication,
     QTableWidget, QTableWidgetItem, QAbstractItemView, QListWidget,
     QMessageBox, QInputDialog, QFileDialog,
 )
@@ -22,37 +24,371 @@ NOMBRE_PROYECTO = "DataLab Hub - Mundiales de la FIFA"
 NOMBRE_GRUPO = "Grupo ___"          # <- escribir aqui el nombre del grupo
 ARCHIVO_DATOS = "fifa_completo.csv"
 
+NOMBRES_PAISES = {
+    "Algeria": "Argelia", "Angola": "Angola", "Argentina": "Argentina",
+    "Australia": "Australia", "Austria": "Austria", "Belgium": "Bélgica",
+    "Bolivia": "Bolivia", "Bosnia and Herzegovina": "Bosnia y Herzegovina",
+    "Brazil": "Brasil", "Bulgaria": "Bulgaria", "Cameroon": "Camerún",
+    "Canada": "Canadá", "Chile": "Chile", "China PR": "China",
+    "Colombia": "Colombia", "Costa Rica": "Costa Rica", "Croatia": "Croacia",
+    "Cuba": "Cuba", "Czech Republic": "República Checa", "Czechoslovakia": "Checoslovaquia",
+    "Denmark": "Dinamarca", "Dutch East Indies": "Indias Orientales Neerlandesas",
+    "East Germany": "Alemania Oriental", "Ecuador": "Ecuador", "Egypt": "Egipto",
+    "El Salvador": "El Salvador", "England": "Inglaterra", "FR Yugoslavia": "República Federal de Yugoslavia",
+    "France": "Francia", "Germany": "Alemania", "Ghana": "Ghana", "Greece": "Grecia",
+    "Haiti": "Haití", "Honduras": "Honduras", "Hungary": "Hungría", "Iceland": "Islandia",
+    "Iran": "Irán", "Iraq": "Irak", "Israel": "Israel", "Italy": "Italia",
+    "Ivory Coast": "Costa de Marfil", "Jamaica": "Jamaica", "Japan": "Japón",
+    "Kuwait": "Kuwait", "Mexico": "México", "Morocco": "Marruecos",
+    "Netherlands": "Países Bajos", "New Zealand": "Nueva Zelanda", "Nigeria": "Nigeria",
+    "North Korea": "Corea del Norte", "Northern Ireland": "Irlanda del Norte", "Norway": "Noruega",
+    "Panama": "Panamá", "Paraguay": "Paraguay", "Peru": "Perú", "Poland": "Polonia",
+    "Portugal": "Portugal", "Qatar": "Catar", "Republic of Ireland": "Irlanda",
+    "Romania": "Rumanía", "Russia": "Rusia", "Saudi Arabia": "Arabia Saudita",
+    "Scotland": "Escocia", "Senegal": "Senegal", "Serbia": "Serbia",
+    "Serbia and Montenegro": "Serbia y Montenegro", "Slovakia": "Eslovaquia", "Slovenia": "Eslovenia",
+    "South Africa": "Sudáfrica", "South Korea": "Corea del Sur", "Soviet Union": "Unión Soviética",
+    "Spain": "España", "Sweden": "Suecia", "Switzerland": "Suiza", "Togo": "Togo",
+    "Trinidad and Tobago": "Trinidad y Tobago", "Tunisia": "Túnez", "Turkey": "Turquía",
+    "USA": "Estados Unidos", "Ukraine": "Ucrania", "United Arab Emirates": "Emiratos Árabes Unidos",
+    "Uruguay": "Uruguay", "Wales": "Gales", "West Germany": "Alemania Occidental",
+    "Yugoslavia": "Yugoslavia", "Zaire": "Zaire",
+}
+
+
+def nombre_pais_visible(nombre):
+    return NOMBRES_PAISES.get(str(nombre), str(nombre))
+
+
+ETIQUETAS_CAMPOS = {
+    "Year": "Año",
+    "Position": "Posición",
+    "Team": "Selección",
+    "Games Played": "Partidos jugados",
+    "Win": "Victorias",
+    "Draw": "Empates",
+    "Loss": "Derrotas",
+    "Goals For": "Goles a favor",
+    "Goals Against": "Goles en contra",
+    "Goal Difference": "Diferencia de goles",
+    "Points": "Puntos",
+    "campo": "Campo",
+    "grupo": "Grupo",
+    "registros": "Registros",
+    "maximo": "Máximo",
+    "minimo": "Mínimo",
+    "promedio": "Promedio",
+    "valor": "Valor",
+    "cantidad": "Cantidad",
+    "equipo": "Equipo",
+    "fecha": "Fecha",
+    "consulta": "Consulta",
+    "resultados": "Resultados",
+}
+
 # Colores y estilos de la ventana (QSS, parecido a CSS)
 ESTILO = """
-QWidget { color: #1f2933; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 10pt; }
-QWidget#central { background: #f4f6f8; }
-QFrame#cabecera { background: #1D9E75; border-radius: 10px; }
-QLabel#titulo { color: white; font-size: 20pt; font-weight: bold; background: transparent; }
-QLabel#subtitulo { color: #e1f5ee; background: transparent; }
-QTabWidget::pane { border: 1px solid #d5dbe1; border-radius: 8px; background: white; top: -1px; }
-QTabBar::tab { background: #e8ecef; padding: 8px 16px; margin-right: 2px;
-               border-top-left-radius: 8px; border-top-right-radius: 8px; }
-QTabBar::tab:selected { background: white; color: #0f6e56; font-weight: bold; }
-QGroupBox { border: 1px solid #d5dbe1; border-radius: 8px; margin-top: 14px; padding: 10px; background: #fafbfc; font-weight: bold; }
-QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; color: #0f6e56; }
-QLineEdit, QComboBox { border: 1px solid #c3cbd3; border-radius: 6px; padding: 5px 8px; background: white; font-weight: normal; }
-QLineEdit:focus, QComboBox:focus { border: 1px solid #1D9E75; }
-QPushButton { background: #1D9E75; color: white; border: none; border-radius: 6px; padding: 7px 16px; font-weight: bold; }
-QPushButton:hover { background: #0f6e56; }
-QPushButton#secundario { background: white; color: #0f6e56; border: 1px solid #1D9E75; }
-QPushButton#secundario:hover { background: #e1f5ee; }
-QPushButton#peligro { background: #c0392b; }
-QPushButton#peligro:hover { background: #962d22; }
-QTableWidget { border: 1px solid #d5dbe1; gridline-color: #e6eaee; background: white;
-               alternate-background-color: #f4faf7; selection-background-color: #bfe8d9; selection-color: #11302a; }
-QHeaderView::section { background: #e1f5ee; color: #0f6e56; padding: 6px; border: none;
-                       border-right: 1px solid #cfe9df; font-weight: bold; }
-QListWidget { border: 1px solid #d5dbe1; border-radius: 6px; background: white; }
-QStatusBar { color: #4b5563; }
-QFrame#tarjeta { background: #e1f5ee; border-radius: 10px; }
-QLabel#numero { color: #0f6e56; font-size: 24pt; font-weight: bold; background: transparent; }
-QLabel#etiqueta { color: #4b5563; background: transparent; }
-QLabel#seccion { font-weight: bold; color: #0f6e56; }
+QWidget {
+    color: #172033;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+}
+QWidget#central {
+    background: #f2f5f9;
+}
+QFrame#sidebar {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #17243a, stop:1 #0f1b2d);
+    border: none;
+}
+QLabel#sidebarBrand {
+    color: #ffffff;
+    background: transparent;
+    font-size: 14pt;
+    font-weight: bold;
+}
+QLabel#sidebarMark {
+    color: #79a9d8;
+    background: transparent;
+    font-size: 8pt;
+    font-weight: bold;
+}
+QLabel#sidebarGroup {
+    color: #bac5d5;
+    background: transparent;
+    font-size: 9pt;
+}
+QListWidget#navegacion {
+    border: none;
+    background: transparent;
+    padding: 4px;
+}
+QListWidget#navegacion::item {
+    color: #d9e2ef;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 11px 12px;
+    margin: 3px 0;
+}
+QListWidget#navegacion::item:hover {
+    background: #29415f;
+    color: #ffffff;
+}
+QListWidget#navegacion::item:selected {
+    background: #edf3fa;
+    color: #17243a;
+    font-weight: bold;
+}
+QFrame#pageHeader {
+    background: #ffffff;
+    border: 1px solid #dde6ef;
+    border-left: 4px solid #d7a64a;
+    border-radius: 8px;
+}
+QLabel#pageTitle {
+    color: #1b2c48;
+    background: transparent;
+    font-size: 17pt;
+    font-weight: bold;
+}
+QLabel#pageSubtitle {
+    color: #718096;
+    background: transparent;
+    font-size: 9pt;
+}
+QFrame#panel {
+    background: #ffffff;
+    border: 1px solid #dfe6ef;
+    border-radius: 8px;
+}
+QLabel#panelTitle {
+    color: #29415f;
+    background: transparent;
+    font-size: 11pt;
+    font-weight: bold;
+}
+QLabel#metricValue {
+    color: #17243a;
+    background: transparent;
+    font-size: 22pt;
+    font-weight: bold;
+}
+QLabel#metricLabel {
+    color: #718096;
+    background: transparent;
+    font-size: 9pt;
+}
+QFrame#cabecera {
+    background: #17243a;
+    border: 1px solid #29415f;
+    border-radius: 8px;
+}
+QLabel#marca {
+    color: #79a9d8;
+    background: transparent;
+    font-size: 8pt;
+    font-weight: bold;
+}
+QLabel#titulo {
+    color: #ffffff;
+    font-size: 20pt;
+    font-weight: bold;
+    background: transparent;
+}
+QLabel#subtitulo {
+    color: #bac5d5;
+    background: transparent;
+    font-size: 9pt;
+}
+QLabel#estado_dataset {
+    color: #eef4fb;
+    background: #29415f;
+    border: 1px solid #3b5d82;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-weight: bold;
+}
+QTabWidget::pane {
+    border: none;
+    background: transparent;
+}
+QTabWidget::tab-bar {
+    alignment: left;
+}
+QTabBar::tab {
+    background: transparent;
+    color: #64748b;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 10px 16px;
+    margin-right: 4px;
+    min-width: 92px;
+}
+QTabBar::tab:hover {
+    color: #315f91;
+    background: #edf3fa;
+}
+QTabBar::tab:selected {
+    color: #17243a;
+    border-bottom: 3px solid #3d73dd;
+    font-weight: bold;
+}
+QGroupBox {
+    border: 1px solid #dfe6ef;
+    border-radius: 8px;
+    margin-top: 14px;
+    padding: 12px 10px 10px 10px;
+    background: #ffffff;
+    font-weight: bold;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 6px;
+    color: #29415f;
+}
+QLineEdit, QComboBox {
+    border: 1px solid #ccd6e2;
+    border-radius: 6px;
+    padding: 7px 9px;
+    background: #ffffff;
+    selection-background-color: #cdddf2;
+}
+QLineEdit:focus, QComboBox:focus {
+    border: 1px solid #3d73dd;
+}
+QComboBox::drop-down {
+    border: none;
+    width: 30px;
+}
+QComboBox QAbstractItemView {
+    border: 1px solid #cbd6e4;
+    border-radius: 6px;
+    background: #ffffff;
+    selection-background-color: #d8e6f5;
+    selection-color: #17243a;
+    padding: 4px;
+    outline: none;
+}
+QPushButton {
+    background: #315f91;
+    color: #ffffff;
+    border: 1px solid #315f91;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-weight: bold;
+}
+QPushButton:hover {
+    background: #274e78;
+    border-color: #274e78;
+}
+QPushButton:pressed {
+    background: #1d3d62;
+}
+QPushButton:disabled {
+    background: #dfe6ef;
+    color: #94a3b8;
+    border-color: #dfe6ef;
+}
+QPushButton#secundario {
+    background: #ffffff;
+    color: #315f91;
+    border: 1px solid #bdcada;
+}
+QPushButton#secundario:hover {
+    background: #edf3fa;
+    border-color: #88a5c2;
+}
+QPushButton#peligro {
+    background: #ffffff;
+    color: #a13d3d;
+    border: 1px solid #ddbcbc;
+}
+QPushButton#peligro:hover {
+    background: #fff3f3;
+    border-color: #c98e8e;
+}
+QTableWidget {
+    border: 1px solid #dde5ee;
+    border-radius: 6px;
+    gridline-color: #edf1f5;
+    background: #ffffff;
+    alternate-background-color: #f7f9fc;
+    selection-background-color: #d8e6f5;
+    selection-color: #17243a;
+}
+QTableWidget::item {
+    padding: 6px 8px;
+}
+QHeaderView::section {
+    background: #edf3f8;
+    color: #29415f;
+    padding: 8px 6px;
+    border: none;
+    border-right: 1px solid #d6e6df;
+    border-bottom: 1px solid #ccddd6;
+    font-weight: bold;
+}
+QListWidget {
+    border: 1px solid #dfe6ef;
+    border-radius: 6px;
+    background: #ffffff;
+    padding: 4px;
+    outline: none;
+}
+QListWidget::item {
+    border-radius: 4px;
+    padding: 7px;
+}
+QListWidget::item:selected {
+    background: #d8e6f5;
+    color: #17243a;
+}
+QStatusBar {
+    color: #64748b;
+    background: #f2f5f9;
+    border-top: 1px solid #dde5ef;
+    padding: 2px 8px;
+}
+QToolTip {
+    background: #17243a;
+    color: #ffffff;
+    border: 1px solid #29415f;
+    border-radius: 4px;
+    padding: 6px 8px;
+}
+QFrame#tarjeta {
+    background: #ffffff;
+    border: 1px solid #dfe6ef;
+    border-top: 3px solid #d7a64a;
+    border-radius: 8px;
+}
+QLabel#numero {
+    color: #17243a;
+    font-size: 24pt;
+    font-weight: bold;
+    background: transparent;
+}
+QLabel#etiqueta {
+    color: #718096;
+    background: transparent;
+    font-size: 9pt;
+}
+QLabel#seccion {
+    font-weight: bold;
+    color: #29415f;
+}
+QScrollBar:vertical {
+    border: none;
+    background: #f4f7fa;
+    width: 10px;
+    margin: 0;
+}
+QScrollBar::handle:vertical {
+    background: #c4cfd8;
+    border-radius: 5px;
+    min-height: 24px;
+}
 """
 
 
@@ -60,13 +396,31 @@ QLabel#seccion { font-weight: bold; color: #0f6e56; }
 # Funciones auxiliares para mostrar datos
 # ----------------------------------------------------------------------
 
+def termina_en_67(texto):
+    """True para enteros 67 y decimales como 1.67, 2.670 o 12.67."""
+    try:
+        numero = float(str(texto).strip().replace(",", "."))
+    except (TypeError, ValueError):
+        return False
+    if numero == 67:
+        return True
+    entero = str(abs(numero)).lower()
+    return ".67" in entero or entero.endswith("67")
+
+
 def crear_tabla():
     """Crea una tabla de solo lectura."""
     tabla = QTableWidget()
     tabla.setEditTriggers(QAbstractItemView.NoEditTriggers)
     tabla.setAlternatingRowColors(True)
+    tabla.setSelectionBehavior(QAbstractItemView.SelectRows)
     tabla.verticalHeader().setVisible(False)
+    tabla.verticalHeader().setDefaultSectionSize(34)
     tabla.horizontalHeader().setStretchLastSection(True)
+    tabla.horizontalHeader().setFixedHeight(42)
+    tabla.horizontalHeader().setSectionsClickable(True)
+    tabla.setShowGrid(False)
+    tabla.setSortingEnabled(True)
     return tabla
 
 
@@ -79,29 +433,49 @@ def llenar_tabla(tabla, filas):
         return
     columnas = list(max(filas, key=len).keys())
     tabla.setColumnCount(len(columnas))
-    tabla.setHorizontalHeaderLabels([str(c) for c in columnas])
+    tabla.setHorizontalHeaderLabels([
+        ETIQUETAS_CAMPOS.get(str(columna), str(columna))
+        for columna in columnas
+    ])
     for i, fila in enumerate(filas):
         for j, columna in enumerate(columnas):
-            tabla.setItem(i, j, QTableWidgetItem(str(fila.get(columna, ""))))
+            texto = str(fila.get(columna, ""))
+            if str(columna) in ("Team", "grupo", "equipo"):
+                texto = nombre_pais_visible(texto)
+            item = QTableWidgetItem(texto)
+            if termina_en_67(texto):
+                item.setBackground(QBrush(QColor("#F4B183")))
+                item.setForeground(QBrush(QColor("#5C2E10")))
+                item.setTextAlignment(Qt.AlignCenter)
+                fuente = item.font()
+                fuente.setBold(True)
+                item.setFont(fuente)
+            tabla.setItem(i, j, item)
     tabla.resizeColumnsToContents()
 
 
 def crear_canvas():
     """Crea un lienzo de Matplotlib para incrustar en la ventana."""
-    return FigureCanvasQTAgg(Figure(figsize=(5, 4), dpi=100))
+    figura = Figure(figsize=(5, 4), dpi=100, facecolor="#ffffff")
+    return FigureCanvasQTAgg(figura)
 
 
 def crear_tarjeta(valor, texto):
     """Cuadro con un numero grande y una etiqueta debajo."""
     tarjeta = QFrame()
     tarjeta.setObjectName("tarjeta")
+    tarjeta.setMinimumHeight(92)
     caja = QVBoxLayout(tarjeta)
+    caja.setContentsMargins(10, 8, 10, 8)
+    caja.setSpacing(2)
     numero = QLabel(str(valor))
     numero.setObjectName("numero")
     numero.setAlignment(Qt.AlignCenter)
+    numero.setWordWrap(True)
     etiqueta = QLabel(texto)
     etiqueta.setObjectName("etiqueta")
     etiqueta.setAlignment(Qt.AlignCenter)
+    etiqueta.setWordWrap(True)
     caja.addWidget(numero)
     caja.addWidget(etiqueta)
     return tarjeta
@@ -109,7 +483,12 @@ def crear_tarjeta(valor, texto):
 
 def poner_valor(tarjeta, valor):
     """Cambia el numero grande de una tarjeta."""
-    tarjeta.findChild(QLabel, "numero").setText(str(valor))
+    numero = tarjeta.findChild(QLabel, "numero")
+    numero.setText(str(valor))
+    if termina_en_67(valor):
+        numero.setStyleSheet("color: #ffffff; background: #D97706; border-radius: 6px; padding: 4px 10px; font-weight: bold;")
+    else:
+        numero.setStyleSheet("")
 
 
 def guardar_grafico(padre, figura, nombre_sugerido):
@@ -181,10 +560,11 @@ class VentanaPrincipal(QMainWindow):
 
         self.setStyleSheet(ESTILO)
         self.setWindowTitle(NOMBRE_PROYECTO + " - " + NOMBRE_GRUPO)
-        self.resize(1100, 760)
+        self.resize(1380, 860)
+        self.setMinimumSize(980, 680)
         self.construir_interfaz()
         self.statusBar().showMessage(
-            "Dataset cargado: " + ARCHIVO_DATOS + " (" + str(len(self.registros)) + " registros)")
+            "Datos cargados: " + ARCHIVO_DATOS + " (" + str(len(self.registros)) + " registros)")
 
     # ------------------------------------------------------------------
     # Construccion de la interfaz
@@ -193,23 +573,81 @@ class VentanaPrincipal(QMainWindow):
     def construir_interfaz(self):
         central = QWidget()
         central.setObjectName("central")
-        layout = QVBoxLayout(central)
-        layout.setContentsMargins(14, 14, 14, 10)
-        layout.setSpacing(10)
+        principal = QHBoxLayout(central)
+        principal.setContentsMargins(0, 0, 0, 0)
+        principal.setSpacing(0)
+
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(218)
+        barra_lateral = QVBoxLayout(sidebar)
+        barra_lateral.setContentsMargins(18, 22, 18, 16)
+        barra_lateral.setSpacing(8)
+
+        marca = QLabel("DATALAB")
+        marca.setObjectName("sidebarMark")
+        nombre = QLabel("Mundiales FIFA")
+        nombre.setObjectName("sidebarBrand")
+        nombre.setWordWrap(True)
+        grupo = QLabel(NOMBRE_GRUPO)
+        grupo.setObjectName("sidebarGroup")
+        barra_lateral.addWidget(marca)
+        barra_lateral.addWidget(nombre)
+        barra_lateral.addWidget(grupo)
+        barra_lateral.addSpacing(18)
+
+        self.navegacion = QListWidget()
+        self.navegacion.setObjectName("navegacion")
+        items = [
+            "Inicio",
+            "Consultas",
+            "Comparar equipos",
+            "Gráficos",
+            "Resumen",
+            "Historial",
+            "Resultados guardados",
+        ]
+        self.navegacion.addItems(items)
+        self.navegacion.setCurrentRow(0)
+        barra_lateral.addWidget(self.navegacion, 1)
+
+        dataset = QLabel(str(len(self.registros)) + " registros\n" + ARCHIVO_DATOS)
+        dataset.setObjectName("sidebarGroup")
+        dataset.setAlignment(Qt.AlignCenter)
+        dataset.setContentsMargins(8, 10, 8, 10)
+        barra_lateral.addWidget(dataset)
+
+        contenido = QWidget()
+        columna = QVBoxLayout(contenido)
+        columna.setContentsMargins(18, 18, 18, 12)
+        columna.setSpacing(12)
 
         cabecera = QFrame()
-        cabecera.setObjectName("cabecera")
-        caja = QVBoxLayout(cabecera)
-        caja.setContentsMargins(18, 12, 18, 12)
-        titulo = QLabel(NOMBRE_PROYECTO)
-        titulo.setObjectName("titulo")
-        subtitulo = QLabel(NOMBRE_GRUPO + "   |   Programación de Computadores 2026-2")
-        subtitulo.setObjectName("subtitulo")
-        caja.addWidget(titulo)
-        caja.addWidget(subtitulo)
-        layout.addWidget(cabecera)
+        cabecera.setObjectName("pageHeader")
+        fila_cabecera = QHBoxLayout(cabecera)
+        fila_cabecera.setContentsMargins(18, 12, 18, 12)
+        textos = QVBoxLayout()
+        textos.setSpacing(2)
+        self.page_title = QLabel("Inicio")
+        self.page_title.setObjectName("pageTitle")
+        self.page_subtitle = QLabel("Resumen general y acceso rápido a las herramientas")
+        self.page_subtitle.setObjectName("pageSubtitle")
+        self.page_subtitle.setWordWrap(True)
+        textos.addWidget(self.page_title)
+        textos.addWidget(self.page_subtitle)
+
+        estado = QLabel("● Datos cargados")
+        estado.setObjectName("estado_dataset")
+        estado.setAlignment(Qt.AlignCenter)
+        estado.setMinimumHeight(34)
+        fila_cabecera.addLayout(textos, 1)
+        fila_cabecera.addWidget(estado)
+        columna.addWidget(cabecera)
 
         self.tabs = QTabWidget()
+        self.tabs.setDocumentMode(True)
+        self.tabs.tabBar().hide()
+        self.tabs.addTab(self.crear_tab_inicio(), "Inicio")
         self.tabs.addTab(self.crear_tab_consultas(), "Consultas")
         self.tabs.addTab(self.crear_tab_comparar(), "Comparar equipos")
         self.tabs.addTab(self.crear_tab_graficos(), "Gráficos")
@@ -217,26 +655,154 @@ class VentanaPrincipal(QMainWindow):
         self.tabs.addTab(self.crear_tab_historial(), "Historial")
         self.tabs.addTab(self.crear_tab_guardados(), "Resultados guardados")
         self.tabs.currentChanged.connect(self.al_cambiar_tab)
-        layout.addWidget(self.tabs)
+        self.navegacion.currentRowChanged.connect(self.tabs.setCurrentIndex)
+        columna.addWidget(self.tabs, 1)
 
-        # Botones generales
         barra = QHBoxLayout()
-        btn_guardar = QPushButton("Guardar resultado...")
+        btn_guardar = QPushButton("Guardar resultado")
         btn_guardar.setObjectName("secundario")
         btn_guardar.clicked.connect(self.on_guardar)
-        btn_exportar = QPushButton("Exportar a CSV...")
+        btn_copiar = QPushButton("Copiar fila")
+        btn_copiar.setObjectName("secundario")
+        btn_copiar.setToolTip("Copiar la fila seleccionada de la tabla actual")
+        btn_copiar.clicked.connect(self.copiar_fila_actual)
+        btn_exportar = QPushButton("Exportar CSV")
         btn_exportar.setObjectName("secundario")
         btn_exportar.clicked.connect(self.on_exportar)
         btn_salir = QPushButton("Salir")
         btn_salir.setObjectName("peligro")
         btn_salir.clicked.connect(self.close)
         barra.addWidget(btn_guardar)
+        barra.addWidget(btn_copiar)
         barra.addWidget(btn_exportar)
         barra.addStretch()
         barra.addWidget(btn_salir)
-        layout.addLayout(barra)
+        columna.addLayout(barra)
 
+        principal.addWidget(sidebar)
+        principal.addWidget(contenido, 1)
         self.setCentralWidget(central)
+        self.configurar_atajos()
+
+    def configurar_atajos(self):
+        QShortcut("Ctrl+F", self, activated=lambda: self.activar_busqueda())
+        QShortcut("Ctrl+S", self, activated=self.on_guardar)
+        QShortcut("Ctrl+E", self, activated=self.on_exportar)
+        QShortcut("Esc", self, activated=self.limpiar_busqueda)
+
+    def activar_busqueda(self):
+        self.tabs.setCurrentIndex(1)
+        self.txt_buscar.setFocus()
+        self.txt_buscar.selectAll()
+
+    def limpiar_busqueda(self):
+        if hasattr(self, "txt_buscar"):
+            self.txt_buscar.clear()
+
+    def copiar_fila_actual(self):
+        foco = QApplication.focusWidget()
+        if not isinstance(foco, QTableWidget):
+            tablas = self.tabs.currentWidget().findChildren(QTableWidget)
+            if len(tablas) == 0:
+                QMessageBox.information(self, "Copiar fila", "Esta vista no contiene una tabla seleccionable.")
+                return
+            foco = tablas[0]
+        fila = foco.currentRow()
+        if fila < 0:
+            QMessageBox.information(self, "Copiar fila", "Selecciona una fila en la tabla.")
+            return
+        valores = []
+        for columna in range(foco.columnCount()):
+            item = foco.item(fila, columna)
+            valores.append(item.text() if item is not None else "")
+        QApplication.clipboard().setText("\t".join(valores))
+        self.statusBar().showMessage("Fila copiada al portapapeles")
+
+    def crear_tab_inicio(self):
+        tab = QWidget()
+        principal = QVBoxLayout(tab)
+        principal.setContentsMargins(0, 0, 0, 0)
+        principal.setSpacing(12)
+
+        resumen = archivos.cargar_resumen()
+
+        metricas = QHBoxLayout()
+        datos_metricas = [
+            (str(resumen["total"]), "registros"),
+            (str(resumen["mundiales"]), "mundiales"),
+            (str(resumen["valores_unicos"][self.campo_equipos]), "selecciones"),
+            (str(resumen["campos_numericos"]["Year"]["maximo"]), "último mundial"),
+        ]
+        for indice, (valor, etiqueta) in enumerate(datos_metricas):
+            tarjeta = QFrame()
+            tarjeta.setObjectName("tarjeta")
+            tarjeta.setMinimumHeight(110)
+            layout = QVBoxLayout(tarjeta)
+            layout.setContentsMargins(16, 14, 16, 14)
+            numero = QLabel(valor)
+            numero.setObjectName("metricValue")
+            texto = QLabel(etiqueta)
+            texto.setObjectName("metricLabel")
+            texto.setAlignment(Qt.AlignLeft)
+            layout.addWidget(numero)
+            layout.addWidget(texto)
+            layout.addStretch()
+            metricas.addWidget(tarjeta)
+        principal.addLayout(metricas)
+
+        contenido = QHBoxLayout()
+        panel_acciones = QFrame()
+        panel_acciones.setObjectName("panel")
+        layout_acciones = QVBoxLayout(panel_acciones)
+        layout_acciones.setContentsMargins(16, 14, 16, 14)
+        titulo_acciones = QLabel("Acciones rápidas")
+        titulo_acciones.setObjectName("panelTitle")
+        layout_acciones.addWidget(titulo_acciones)
+
+        acciones = [
+            ("Buscar en los datos", 1),
+            ("Comparar selecciones", 2),
+            ("Abrir gráficos", 3),
+            ("Ver resumen", 4),
+        ]
+        for texto, indice in acciones:
+            boton = QPushButton(texto)
+            boton.setObjectName("secundario")
+            boton.clicked.connect(lambda checked=False, i=indice: self.tabs.setCurrentIndex(i))
+            layout_acciones.addWidget(boton)
+        layout_acciones.addStretch()
+
+        panel_reciente = QFrame()
+        panel_reciente.setObjectName("panel")
+        layout_reciente = QVBoxLayout(panel_reciente)
+        layout_reciente.setContentsMargins(16, 14, 16, 14)
+        titulo_reciente = QLabel("Actividad reciente")
+        titulo_reciente.setObjectName("panelTitle")
+        layout_reciente.addWidget(titulo_reciente)
+        self.lista_inicio = QListWidget()
+        self.lista_inicio.setObjectName("actividad")
+        self.lista_inicio.setMinimumHeight(180)
+        layout_reciente.addWidget(self.lista_inicio)
+
+        contenido.addWidget(panel_acciones, 2)
+        contenido.addWidget(panel_reciente, 3)
+        principal.addLayout(contenido, 1)
+
+        self.actualizar_inicio()
+        return tab
+
+    def actualizar_inicio(self):
+        if not hasattr(self, "lista_inicio"):
+            return
+        entradas = archivos.leer_historial()
+        self.lista_inicio.clear()
+        self.lista_inicio.setEnabled(True)
+        if len(entradas) == 0:
+            self.lista_inicio.addItem("Sin actividad todavía")
+            self.lista_inicio.setEnabled(False)
+            return
+        for fecha, consulta, cantidad in reversed(entradas[-8:]):
+            self.lista_inicio.addItem(fecha + "  •  " + consulta + "  (" + str(cantidad) + ")")
 
     def crear_tab_consultas(self):
         tab = QWidget()
@@ -245,26 +811,36 @@ class VentanaPrincipal(QMainWindow):
 
         # Buscar
         caja = QGroupBox("Buscar")
+        caja.setMinimumHeight(105)
         fila = QHBoxLayout(caja)
         self.txt_buscar = QLineEdit()
         self.txt_buscar.setPlaceholderText("Equipo, año...")
         self.txt_buscar.returnPressed.connect(self.on_buscar)
         btn = QPushButton("Buscar")
+        btn.setToolTip("Buscar en todos los campos (Ctrl+F)")
         btn.clicked.connect(self.on_buscar)
+        limpiar = QPushButton("Limpiar")
+        limpiar.setObjectName("secundario")
+        limpiar.setToolTip("Vaciar el término de búsqueda (Esc)")
+        limpiar.clicked.connect(self.limpiar_busqueda)
         fila.addWidget(self.txt_buscar)
         fila.addWidget(btn)
+        fila.addWidget(limpiar)
         rejilla.addWidget(caja, 0, 0)
 
         # Estadisticas basicas (de todo el dataset o de un equipo)
         caja = QGroupBox("Estadísticas básicas")
+        caja.setMinimumHeight(105)
         fila = QHBoxLayout(caja)
         self.cmb_estadisticas = QComboBox()
-        self.cmb_estadisticas.addItems(analisis.campos_numericos(self.registros))
+        for campo in analisis.campos_numericos(self.registros):
+            self.cmb_estadisticas.addItem(ETIQUETAS_CAMPOS.get(campo, campo), campo)
         self.cmb_equipo_stats = QComboBox()
         self.cmb_equipo_stats.setMaxVisibleItems(15)
-        self.cmb_equipo_stats.addItem("Todos")
-        self.cmb_equipo_stats.addItems(
-            sorted(analisis.valores_unicos(self.registros, self.campo_equipos)))
+        self.cmb_equipo_stats.addItem("Todos", "Todos")
+        paises = sorted(analisis.valores_unicos(self.registros, self.campo_equipos))
+        for pais in paises:
+            self.cmb_equipo_stats.addItem(nombre_pais_visible(pais), pais)
         btn = QPushButton("Calcular")
         btn.clicked.connect(self.on_estadisticas)
         fila.addWidget(self.cmb_estadisticas)
@@ -274,9 +850,11 @@ class VentanaPrincipal(QMainWindow):
 
         # Filtrar por condicion
         caja = QGroupBox("Filtrar: campo mayor que...")
+        caja.setMinimumHeight(105)
         fila = QHBoxLayout(caja)
         self.cmb_filtro = QComboBox()
-        self.cmb_filtro.addItems(analisis.campos_numericos(self.registros))
+        for campo in analisis.campos_numericos(self.registros):
+            self.cmb_filtro.addItem(ETIQUETAS_CAMPOS.get(campo, campo), campo)
         self.txt_filtro = QLineEdit()
         self.txt_filtro.setPlaceholderText("Valor")
         self.txt_filtro.returnPressed.connect(self.on_filtrar)
@@ -289,12 +867,14 @@ class VentanaPrincipal(QMainWindow):
 
         # Agrupar por categoria
         caja = QGroupBox("Agrupar por categoría")
+        caja.setMinimumHeight(105)
         fila = QHBoxLayout(caja)
         self.cmb_agrupar = QComboBox()
         campos = analisis.campos_texto(self.registros)
         if "Year" in self.registros[0]:
             campos.append("Year")
-        self.cmb_agrupar.addItems(campos)
+        for campo in campos:
+            self.cmb_agrupar.addItem(ETIQUETAS_CAMPOS.get(campo, campo), campo)
         btn = QPushButton("Agrupar")
         btn.clicked.connect(self.on_agrupar)
         fila.addWidget(self.cmb_agrupar)
@@ -313,20 +893,38 @@ class VentanaPrincipal(QMainWindow):
         principal = QVBoxLayout(tab)
 
         fila = QHBoxLayout()
-        self.txt_equipo_a = QLineEdit()
-        self.txt_equipo_a.setPlaceholderText("Primer equipo (ej. Brazil)")
-        self.txt_equipo_b = QLineEdit()
-        self.txt_equipo_b.setPlaceholderText("Segundo equipo (ej. Germany)")
-        self.txt_equipo_b.returnPressed.connect(self.on_comparar)
+        equipos = sorted(analisis.valores_unicos(self.registros, self.campo_equipos))
+        self.cmb_equipo_a = QComboBox()
+        self.cmb_equipo_b = QComboBox()
+        for equipo in equipos:
+            self.cmb_equipo_a.addItem(nombre_pais_visible(equipo), equipo)
+            self.cmb_equipo_b.addItem(nombre_pais_visible(equipo), equipo)
+        if "Colombia" in equipos:
+            self.cmb_equipo_a.setCurrentIndex(self.cmb_equipo_a.findData("Colombia"))
+        elif "Brazil" in equipos:
+            self.cmb_equipo_a.setCurrentIndex(self.cmb_equipo_a.findData("Brazil"))
+        if "Mexico" in equipos:
+            self.cmb_equipo_b.setCurrentIndex(self.cmb_equipo_b.findData("Mexico"))
+        elif "Germany" in equipos:
+            self.cmb_equipo_b.setCurrentIndex(self.cmb_equipo_b.findData("Germany"))
+        elif len(equipos) > 1:
+            self.cmb_equipo_b.setCurrentIndex(1)
+
+        btn_intercambiar = QPushButton("⇄")
+        btn_intercambiar.setObjectName("secundario")
+        btn_intercambiar.setToolTip("Intercambiar equipos")
+        btn_intercambiar.setFixedWidth(44)
+        btn_intercambiar.clicked.connect(self.intercambiar_equipos)
         btn = QPushButton("Comparar")
         btn.clicked.connect(self.on_comparar)
-        fila.addWidget(self.txt_equipo_a)
-        fila.addWidget(self.txt_equipo_b)
+        fila.addWidget(self.cmb_equipo_a, 1)
+        fila.addWidget(btn_intercambiar)
+        fila.addWidget(self.cmb_equipo_b, 1)
         fila.addWidget(btn)
         principal.addLayout(fila)
 
         self.tabla_comparar = crear_tabla()
-        self.tabla_comparar.setFixedHeight(110)
+        self.tabla_comparar.setMinimumHeight(150)
         principal.addWidget(self.tabla_comparar)
 
         # Lista para elegir que campo se grafica, justo encima del grafico
@@ -336,7 +934,8 @@ class VentanaPrincipal(QMainWindow):
         self.cmb_campo_comparar = QComboBox()
         for campo in analisis.campos_numericos(self.registros):
             if campo not in analisis.CAMPOS_SIN_PROMEDIO:
-                self.cmb_campo_comparar.addItem(campo)
+                self.cmb_campo_comparar.addItem(
+                    ETIQUETAS_CAMPOS.get(campo, campo), campo)
         self.cmb_campo_comparar.currentTextChanged.connect(self.redibujar_comparacion)
         btn_guardar = QPushButton("Guardar gráfico...")
         btn_guardar.setObjectName("secundario")
@@ -404,7 +1003,7 @@ class VentanaPrincipal(QMainWindow):
         podio.setObjectName("seccion")
         derecha.addWidget(podio)
         self.tabla_podio = crear_tabla()
-        self.tabla_podio.setFixedHeight(130)
+        self.tabla_podio.setMinimumHeight(150)
         derecha.addWidget(self.tabla_podio)
         derecha.addStretch()
         principal.addWidget(caja, 2)
@@ -431,7 +1030,8 @@ class VentanaPrincipal(QMainWindow):
         principal = QVBoxLayout(tab)
         fila = QHBoxLayout()
         self.lista_guardados = QListWidget()
-        self.lista_guardados.setMaximumHeight(120)
+        self.lista_guardados.setMinimumHeight(120)
+        self.lista_guardados.setMaximumHeight(180)
         botones = QVBoxLayout()
         btn_cargar = QPushButton("Cargar seleccionado")
         btn_cargar.clicked.connect(self.on_cargar_guardado)
@@ -458,10 +1058,29 @@ class VentanaPrincipal(QMainWindow):
         self.nombre_sugerido = nombre
         llenar_tabla(tabla, filas)
         self.statusBar().showMessage(str(len(filas)) + " filas mostradas")
+        if len(filas) == 0:
+            self.statusBar().showMessage("No se encontraron resultados")
 
     def al_cambiar_tab(self, indice):
         nombre = self.tabs.tabText(indice)
-        if nombre == "Historial":
+        subtitulos = {
+            "Inicio": "Resumen general y acceso rápido a las herramientas",
+            "Consultas": "Explora, filtra y analiza el historial mundialista",
+            "Comparar equipos": "Compara el rendimiento de dos selecciones",
+            "Gráficos": "Visualiza tendencias y resultados históricos",
+            "Resumen": "Revisa estadísticas generales y datos por mundial",
+            "Historial": "Consulta las operaciones realizadas durante la sesión",
+            "Resultados guardados": "Carga y administra resultados exportados",
+        }
+        self.page_title.setText(nombre)
+        self.page_subtitle.setText(subtitulos.get(nombre, ""))
+        if indice >= 0:
+            self.navegacion.blockSignals(True)
+            self.navegacion.setCurrentRow(indice)
+            self.navegacion.blockSignals(False)
+        if nombre == "Inicio":
+            self.actualizar_inicio()
+        elif nombre == "Historial":
             self.actualizar_historial()
         elif nombre == "Resultados guardados":
             self.actualizar_guardados()
@@ -481,8 +1100,8 @@ class VentanaPrincipal(QMainWindow):
         self.mostrar(self.tabla_consultas, encontrados, "busqueda_" + termino)
 
     def on_estadisticas(self):
-        campo = self.cmb_estadisticas.currentText()
-        equipo = self.cmb_equipo_stats.currentText()
+        campo = self.cmb_estadisticas.currentData()
+        equipo = self.cmb_equipo_stats.currentData()
         if equipo == "Todos":
             datos = self.registros
         else:
@@ -491,33 +1110,42 @@ class VentanaPrincipal(QMainWindow):
 
         resultado = {"equipo": equipo}
         resultado.update(stats)
-        archivos.registrar_consulta("estadisticas: " + campo + " (" + equipo + ")", stats["registros"])
+        archivos.registrar_consulta("estadísticas: " + ETIQUETAS_CAMPOS.get(campo, campo) + " (" + equipo + ")", stats["registros"])
         self.mostrar(self.tabla_consultas, archivos.a_filas(resultado),
                      "estadisticas_" + campo + "_" + equipo)
 
     def on_filtrar(self):
-        campo = self.cmb_filtro.currentText()
+        campo = self.cmb_filtro.currentData()
         limite = archivos.convertir_valor(self.txt_filtro.text())
         if isinstance(limite, str):
             QMessageBox.warning(self, "Filtrar", "Debes escribir un número.")
             return
         resultado = analisis.filtrar_mayor_que(self.registros, campo, limite)
-        archivos.registrar_consulta(campo + " mayor que " + str(limite), len(resultado))
+        archivos.registrar_consulta(ETIQUETAS_CAMPOS.get(campo, campo) + " mayor que " + str(limite), len(resultado))
         self.mostrar(self.tabla_consultas, resultado, "filtro_" + campo + "_mayor_" + str(limite))
 
     def on_agrupar(self):
-        campo = self.cmb_agrupar.currentText()
+        campo = self.cmb_agrupar.currentData()
         grupos = analisis.agrupar_por_categoria(self.registros, campo)
-        archivos.registrar_consulta("agrupar por " + campo, len(grupos))
+        archivos.registrar_consulta("agrupar por " + ETIQUETAS_CAMPOS.get(campo, campo), len(grupos))
         self.mostrar(self.tabla_consultas, grupos, "agrupado_" + campo)
 
     # ------------------------------------------------------------------
     # Comparar equipos
     # ------------------------------------------------------------------
 
+    def intercambiar_equipos(self):
+        indice_a = self.cmb_equipo_a.currentIndex()
+        indice_b = self.cmb_equipo_b.currentIndex()
+        self.cmb_equipo_a.setCurrentIndex(indice_b)
+        self.cmb_equipo_b.setCurrentIndex(indice_a)
+
     def on_comparar(self):
-        equipo_a = self.txt_equipo_a.text().strip()
-        equipo_b = self.txt_equipo_b.text().strip()
+        equipo_a = self.cmb_equipo_a.currentData()
+        equipo_b = self.cmb_equipo_b.currentData()
+        if equipo_a.lower() == equipo_b.lower():
+            QMessageBox.warning(self, "Comparar", "Selecciona dos equipos diferentes.")
+            return
         if equipo_a == "" or equipo_b == "":
             QMessageBox.warning(self, "Comparar", "Escribe los dos equipos.")
             return
@@ -532,7 +1160,7 @@ class VentanaPrincipal(QMainWindow):
         if comparacion[0]["registros"] == 0 or comparacion[1]["registros"] == 0:
             QMessageBox.information(
                 self, "Comparar",
-                "Uno de los dos equipos no aparece en el dataset. "
+                "Uno de los dos equipos no aparece en los datos. "
                 "Usa la búsqueda para ver cómo se llama.")
 
     def redibujar_comparacion(self):
@@ -542,14 +1170,14 @@ class VentanaPrincipal(QMainWindow):
         figura = self.canvas_comparar.figure
         figura.clear()
         visualizacion.dibujar_evolucion(figura, self.df, self.equipos_comparados,
-                                        self.cmb_campo_comparar.currentText())
+                                        self.cmb_campo_comparar.currentData())
         self.canvas_comparar.draw()
 
     def on_guardar_grafico_comparar(self):
         if len(self.equipos_comparados) == 0:
             QMessageBox.information(self, "Guardar gráfico", "Primero compara dos equipos.")
             return
-        nombre = "comparar_" + self.cmb_campo_comparar.currentText()
+        nombre = "comparar_" + self.cmb_campo_comparar.currentData()
         guardar_grafico(self, self.canvas_comparar.figure, nombre)
 
     # ------------------------------------------------------------------
